@@ -45,8 +45,8 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                 glowing diamonds for +500 bonus score, celebration bursts, and funny praise!
               </li>
               <li>
-                <span className="font-semibold text-amber-300">8 Bundi Landmarks:</span> Pass
-                historic landmarks roughly every 20 seconds from Nagpas Ganesh Ji to Malan Masi Balaji.
+                <span className="font-semibold text-amber-300">9 Bundi Landmarks:</span> Pass
+                landmarks roughly every 20 seconds from Nagpas Ganesh Ji to Chittod Road Bade Papa ka Ghar.
               </li>
               <li>
                 <span className="font-semibold text-emerald-300">Difficulty Modes:</span> Starts on{' '}

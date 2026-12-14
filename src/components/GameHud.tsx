@@ -12,13 +12,17 @@ import {
   Gem,
   MapPin,
   SlidersHorizontal,
+  RotateCw,
+  X,
 } from 'lucide-react';
-import { ControlState, HudSnapshot, SpeakerId } from '../game/types';
+import { ControlState, HudSnapshot } from '../game/types';
 
 interface GameHudProps {
   hud: HudSnapshot;
   muted: boolean;
   showTouchControls: boolean;
+  showPortraitTip?: boolean;
+  onDismissPortraitTip?: () => void;
   onToggleTouchControls: () => void;
   onToggleMute: () => void;
   onOpenSoundSettings: () => void;
@@ -26,15 +30,6 @@ interface GameHudProps {
   onToggleCamera: () => void;
   onControlChange: (key: keyof ControlState, pressed: boolean) => void;
 }
-
-const SPEAKER_BADGE_STYLES: Record<SpeakerId, string> = {
-  luv: 'text-cyan-300',
-  male_passenger: 'text-amber-300',
-  female_passenger: 'text-pink-300',
-  male_pedestrian: 'text-rose-300',
-  female_announcer: 'text-emerald-300',
-  male_commentator: 'text-purple-300',
-};
 
 const DIFFICULTY_BADGE_STYLES = {
   easy: 'border-emerald-400/50 bg-emerald-950/75 text-emerald-300',
@@ -46,6 +41,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   hud,
   muted,
   showTouchControls,
+  showPortraitTip = false,
+  onDismissPortraitTip,
   onToggleTouchControls,
   onToggleMute,
   onOpenSoundSettings,
@@ -56,10 +53,6 @@ export const GameHud: React.FC<GameHudProps> = ({
   const healthPct = Math.max(0, Math.min(100, (hud.health / hud.maxHealth) * 100));
   const healthBarColor =
     healthPct > 60 ? 'bg-cyan-400' : healthPct > 30 ? 'bg-amber-400' : 'bg-rose-500';
-
-  const speakerColorClass = hud.activeDialogue
-    ? SPEAKER_BADGE_STYLES[hud.activeDialogue.speakerId] || 'text-cyan-300'
-    : 'text-cyan-300';
 
   // Multi-touch pointer tracking per control so simultaneous steering + boost never stick
   const pointersRef = useRef<Record<keyof ControlState, Set<number>>>({
@@ -156,8 +149,10 @@ export const GameHud: React.FC<GameHudProps> = ({
         <div className="animate-speed-vignette pointer-events-none fixed inset-0 border-4 border-cyan-400/35" />
       )}
 
-      {/* TOP BAR HUD */}
-      <div className="flex items-start justify-between gap-2 sm:gap-3">
+      {/* TOP SECTION: Top Bar + High Landmark Notification */}
+      <div className="flex flex-col gap-1.5">
+        {/* TOP BAR HUD */}
+        <div className="flex items-start justify-between gap-2 sm:gap-3">
         {/* Top-Left: Driver LUV + Health + Diamonds/Coins + Current Bundi Location */}
         <div className="pointer-events-auto min-w-[148px] max-w-[46vw] sm:max-w-none sm:min-w-[244px] rounded-xl border border-cyan-500/35 bg-[#060b1d]/90 px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-lg">
           <div className="flex items-center justify-between gap-2 sm:gap-3">
@@ -223,41 +218,25 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
         </div>
 
-        {/* Desktop Center: Multi-Speaker Hindi Dialogue Banner & Location Discovered Toast */}
-        <div className="hidden md:flex flex-1 flex-col items-center gap-2 px-2">
-          {hud.activeDialogue && (
-            <div className="max-w-lg rounded-xl border border-cyan-400/50 bg-[#080f29]/94 px-5 py-2.5 text-center shadow-xl">
-              <div
-                className={`font-hud text-[11px] font-bold tracking-widest uppercase ${speakerColorClass}`}
-              >
-                {hud.activeDialogue.speakerName} · Voice Radio
-              </div>
-              <div className="mt-0.5 text-base font-bold text-white">
-                “{hud.activeDialogue.text}”
-              </div>
-            </div>
-          )}
-
+        {/* Desktop Center: Landmark Notification Only (Dialogues are Voice-Only) */}
+        <div className="hidden md:flex flex-1 flex-col items-center gap-1.5 px-2">
           {hud.locationNotification && (
             <div
               key={hud.locationNotification.id}
-              className="animate-location-toast pointer-events-none flex items-center gap-3.5 rounded-xl border border-amber-400/70 bg-[#070d24]/95 px-5 py-3 shadow-[0_0_28px_rgba(251,191,36,0.28),0_0_16px_rgba(34,211,238,0.2)]"
+              className="animate-location-toast pointer-events-none flex items-center gap-3 rounded-xl border border-amber-400/70 bg-[#070d24]/95 px-4 py-2.5 shadow-[0_0_24px_rgba(251,191,36,0.28),0_0_14px_rgba(34,211,238,0.2)]"
             >
-              <div className="animate-pin-float flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/60 bg-amber-500/15 text-amber-300">
-                <MapPin className="h-5 w-5" />
+              <div className="animate-pin-float flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-400/60 bg-amber-500/15 text-amber-300">
+                <MapPin className="h-4.5 w-4.5" />
               </div>
               <div className="text-left">
-                <div className="font-hud text-[10px] font-bold tracking-[0.2em] text-cyan-300 uppercase">
+                <div className="font-hud text-[9px] font-bold tracking-[0.2em] text-cyan-300 uppercase">
                   LOCATION DISCOVERED
                 </div>
-                <div className="mt-0.5 text-base font-extrabold text-amber-300">
+                <div className="text-base font-extrabold text-amber-300 leading-tight">
                   {hud.locationNotification.landmarkName}
                 </div>
-                <div className="font-hud text-[10px] font-semibold tracking-wider text-slate-300 uppercase">
-                  BALCHAND PARA • BUNDI, RAJASTHAN
-                </div>
-                <div className="mt-0.5 font-hud text-[9px] font-bold tracking-[0.18em] text-emerald-300 uppercase">
-                  NEW LOCATION UNLOCKED
+                <div className="font-hud text-[9px] font-semibold tracking-wider text-slate-300 uppercase">
+                  BALCHAND PARA • BUNDI
                 </div>
               </div>
             </div>
@@ -364,58 +343,64 @@ export const GameHud: React.FC<GameHudProps> = ({
             </button>
           </div>
         </div>
-      </div>
-
-      {/* Mobile Subtitle Banner & Location Toast (compact, non-obstructive) */}
-      <div className="md:hidden flex flex-col items-center gap-1.5 mt-1">
-        {hud.activeDialogue && (
-          <div className="max-w-[90vw] sm:max-w-md rounded-xl border border-cyan-400/50 bg-[#080f29]/92 px-3.5 py-1.5 text-center shadow-lg">
-            <div
-              className={`font-hud text-[9px] font-bold tracking-widest uppercase ${speakerColorClass}`}
-            >
-              {hud.activeDialogue.speakerName}
-            </div>
-            <div className="text-xs sm:text-sm font-bold text-white leading-snug">
-              “{hud.activeDialogue.text}”
-            </div>
-          </div>
-        )}
-
-        {hud.locationNotification && (
-          <div
-            key={hud.locationNotification.id}
-            className="animate-location-toast pointer-events-none flex items-center gap-2.5 rounded-xl border border-amber-400/70 bg-[#070d24]/94 px-3.5 py-2 shadow-[0_0_22px_rgba(251,191,36,0.25)]"
-          >
-            <div className="animate-pin-float flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-400/60 bg-amber-500/15 text-amber-300">
-              <MapPin className="h-4 w-4" />
-            </div>
-            <div className="text-left">
-              <div className="font-hud text-[8px] font-bold tracking-[0.18em] text-cyan-300 uppercase">
-                LOCATION DISCOVERED
-              </div>
-              <div className="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight">
-                {hud.locationNotification.landmarkName}
-              </div>
-              <div className="font-hud text-[8px] font-semibold tracking-wider text-slate-300 uppercase">
-                BALCHAND PARA • BUNDI
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Floating Diamond +SCORE Celebration Notice */}
-      {hud.floatingScoreNotice && hud.phase === 'playing' && (
-        <div
-          key={hud.floatingScoreNotice.id}
-          className="animate-score-pop pointer-events-none mx-auto my-1 flex items-center gap-2 rounded-xl border border-cyan-300/70 bg-[#07152f]/92 px-3.5 py-1.5 shadow-[0_0_24px_rgba(34,211,238,0.45)]"
-        >
-          <Gem className="h-4 w-4 text-amber-300" />
-          <span className="font-display text-xs sm:text-base font-black tracking-wider text-amber-300">
-            {hud.floatingScoreNotice.text}
-          </span>
         </div>
-      )}
+
+        {/* Mobile Top Notification Stack: Landmark Only (Higher Up, No Dialogue Text) */}
+        <div className="md:hidden flex flex-col items-center gap-1">
+          {hud.locationNotification && (
+            <div
+              key={hud.locationNotification.id}
+              className="animate-location-toast pointer-events-none flex items-center gap-2 rounded-xl border border-amber-400/75 bg-[#070d24]/92 px-3 py-1.5 shadow-[0_0_18px_rgba(251,191,36,0.25)]"
+            >
+              <div className="animate-pin-float flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-amber-400/60 bg-amber-500/15 text-amber-300">
+                <MapPin className="h-3.5 w-3.5" />
+              </div>
+              <div className="text-left">
+                <div className="font-hud text-[8px] font-bold tracking-[0.16em] text-cyan-300 uppercase leading-none">
+                  LANDMARK
+                </div>
+                <div className="text-xs font-extrabold text-amber-300 leading-tight">
+                  {hud.locationNotification.landmarkName}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showPortraitTip && (
+            <div className="pointer-events-auto flex w-full max-w-xs items-center justify-between gap-2 rounded-xl border border-cyan-400/50 bg-[#070f28]/92 px-2.5 py-1.5 shadow-lg">
+              <div className="flex items-center gap-2">
+                <RotateCw className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
+                <span className="text-[11px] font-bold text-white leading-tight">
+                  बेहतर गेमिंग के लिए फोन घुमाएँ — घुमाकर खेलने से गेमप्ले और अच्छा होगा।
+                </span>
+              </div>
+              {onDismissPortraitTip && (
+                <button
+                  type="button"
+                  onClick={onDismissPortraitTip}
+                  aria-label="Dismiss rotation tip"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Floating Diamond +SCORE Celebration Notice (Pinned High, Out of Road View) */}
+        {hud.floatingScoreNotice && hud.phase === 'playing' && (
+          <div
+            key={hud.floatingScoreNotice.id}
+            className="animate-score-pop pointer-events-none mx-auto flex items-center gap-1.5 rounded-xl border border-cyan-300/70 bg-[#07152f]/90 px-3 py-1 shadow-[0_0_20px_rgba(34,211,238,0.4)]"
+          >
+            <Gem className="h-3.5 w-3.5 text-amber-300" />
+            <span className="font-display text-xs sm:text-sm font-black tracking-wider text-amber-300">
+              {hud.floatingScoreNotice.text}
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* Starting Countdown / Seatbelt Cue */}
       {hud.phase === 'starting' && (

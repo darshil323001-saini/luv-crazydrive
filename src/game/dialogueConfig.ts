@@ -226,6 +226,14 @@ export const BUNDI_LANDMARKS: BundiLandmark[] = [
     triggerDistanceMeters: 9600,
     announcerSpeaker: 'male_commentator',
   },
+  {
+    id: 'chittod_road_bade_papa_ka_ghar',
+    index: 9,
+    nameHi: 'चित्तौड़ रोड बड़े पापा का घर',
+    nameRoman: 'Chittod Road Bade Papa ka Ghar',
+    triggerDistanceMeters: 10800,
+    announcerSpeaker: 'female_announcer',
+  },
 ];
 
 const DIALOGUE_STORAGE_KEY = 'luv_crazy_drive_dialogues_v4';

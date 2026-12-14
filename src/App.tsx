@@ -335,33 +335,6 @@ export default function App() {
       {/* Isolated Three.js Canvas Mount */}
       <div ref={canvasMountRef} className="absolute inset-0 h-full w-full" />
 
-      {/* Non-blocking Mobile Portrait Orientation Suggestion */}
-      {isMobilePortrait && !dismissedPortraitTip && (
-        <div className="pointer-events-auto fixed bottom-3 left-1/2 z-40 flex w-[92vw] max-w-sm -translate-x-1/2 items-center justify-between gap-2.5 rounded-xl border border-cyan-400/55 bg-[#070f28]/95 px-3.5 py-2.5 shadow-[0_0_24px_rgba(0,229,255,0.25)]">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-500/15 text-cyan-300">
-              <RotateCw className="h-4 w-4" />
-            </div>
-            <div className="text-left">
-              <div className="text-xs font-bold text-white leading-snug">
-                बेहतर गेमिंग के लिए फोन घुमाएँ।
-              </div>
-              <div className="font-hud text-[10px] text-cyan-300/90">
-                Rotate for best landscape view
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDismissedPortraitTip(true)}
-            aria-label="Continue in portrait"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
       {/* ==================== MAIN MENU OVERLAY ==================== */}
       {hud.phase === 'menu' && (
         <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between gap-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:p-8 overflow-y-auto overscroll-contain">
@@ -430,6 +403,33 @@ export default function App() {
               </div>
             )}
           </div>
+
+          {/* Non-overlapping Portrait Tip in normal flex flow */}
+          {isMobilePortrait && !dismissedPortraitTip && (
+            <div className="pointer-events-auto flex w-full max-w-sm shrink-0 items-center justify-between gap-2.5 rounded-xl border border-cyan-400/55 bg-[#070f28]/95 px-3 py-2 shadow-[0_0_20px_rgba(0,229,255,0.2)]">
+              <div className="flex items-center gap-2">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-500/15 text-cyan-300">
+                  <RotateCw className="h-3.5 w-3.5" />
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-bold text-white leading-snug">
+                    बेहतर गेमिंग के लिए फोन घुमाएँ।
+                  </div>
+                  <div className="text-[10px] font-medium text-cyan-300/95 leading-snug">
+                    मोबाइल को घुमाकर खेलें, गेमप्ले और भी अच्छा होगा।
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDismissedPortraitTip(true)}
+                aria-label="Continue in portrait"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Bottom Deck: 3 Futuristic Difficulty Cards + Start Actions */}
           <div className="pointer-events-auto flex flex-col items-start gap-2.5 sm:gap-3.5 w-full max-w-3xl shrink-0">
@@ -528,6 +528,8 @@ export default function App() {
           hud={hud}
           muted={audioSettings.muted}
           showTouchControls={showTouchControls}
+          showPortraitTip={isMobilePortrait && !dismissedPortraitTip}
+          onDismissPortraitTip={() => setDismissedPortraitTip(true)}
           onToggleTouchControls={() => setShowTouchControls((v) => !v)}
           onToggleMute={handleToggleMute}
           onOpenSoundSettings={handleOpenSoundSettingsFromHud}

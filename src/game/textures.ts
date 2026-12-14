@@ -262,12 +262,12 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     ctx.font = '700 24px "Chakra Petch", sans-serif';
     ctx.fillText(`BALCHAND PARA • BUNDI LANDMARK #${lm.index}`, 384, 72);
 
-    // Main Large Hindi Landmark Name
+    // Main Large Hindi Landmark Name (clamped inside golden border for longer names)
     ctx.fillStyle = '#fef08a';
     ctx.shadowColor = '#00e5ff';
     ctx.shadowBlur = 18;
-    ctx.font = '800 58px "Noto Sans Devanagari", system-ui, sans-serif';
-    ctx.fillText(lm.nameHi, 384, 178);
+    ctx.font = '800 54px "Noto Sans Devanagari", system-ui, sans-serif';
+    ctx.fillText(lm.nameHi, 384, 178, 660);
     ctx.shadowBlur = 0;
 
     // Bottom badge strip
