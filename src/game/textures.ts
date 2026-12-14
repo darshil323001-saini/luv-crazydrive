@@ -270,10 +270,20 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     ctx.fillText(lm.nameHi, 384, 178, 660);
     ctx.shadowBlur = 0;
 
-    // Bottom badge strip
-    ctx.fillStyle = '#c084fc';
-    ctx.font = '700 22px Orbitron, sans-serif';
-    ctx.fillText('RAJASTHAN • INDIA', 384, 256);
+    // Bottom badge strip (special Kota message on final landmark)
+    const isLast = lm.index === BUNDI_LANDMARKS.length;
+    ctx.fillStyle = isLast ? '#34d399' : '#c084fc';
+    ctx.font = isLast
+      ? '800 24px "Noto Sans Devanagari", system-ui, sans-serif'
+      : '700 22px Orbitron, sans-serif';
+    ctx.fillText(
+      isLast
+        ? 'अरे वाह यार! तुम तो बहुत अच्छा खेल रहे हो, कोटा पहुँच गए!'
+        : 'RAJASTHAN • INDIA',
+      384,
+      256,
+      660
+    );
 
     landmarkTextures[lm.id] = register(new THREE.CanvasTexture(c), true);
   }

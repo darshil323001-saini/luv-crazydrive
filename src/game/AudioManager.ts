@@ -1009,20 +1009,23 @@ export class AudioManager {
   public queueLocationAnnouncement(
     landmarkNameHi: string,
     speaker: 'female_announcer' | 'male_commentator',
-    landmarkNameRoman?: string
+    landmarkNameRoman?: string,
+    isLastLandmark = false
   ): void {
     this.speakers = loadSpeakerProfiles();
     const profile = this.speakers[speaker];
-    const text =
-      speaker === 'female_announcer'
-        ? `${landmarkNameHi}! अगला पड़ाव आ गया है, बूंदी राजस्थान!`
-        : `${landmarkNameHi}! हम पहुँच चुके हैं ${landmarkNameHi}, बूंदी!`;
+    const text = isLastLandmark
+      ? `${landmarkNameHi}! अरे वाह यार, तुम तो बहुत अच्छा खेल रहे हो, कोटा पहुँच गए!`
+      : speaker === 'female_announcer'
+      ? `${landmarkNameHi}! अगला पड़ाव आ गया है, बूंदी राजस्थान!`
+      : `${landmarkNameHi}! हम पहुँच चुके हैं ${landmarkNameHi}, बूंदी!`;
 
     const spokenRoman = landmarkNameRoman || landmarkNameHi;
-    const romanized =
-      speaker === 'female_announcer'
-        ? `${spokenRoman}! Next stop reached in Bundi, Rajasthan!`
-        : `${spokenRoman}! We have arrived at ${spokenRoman}, Bundi!`;
+    const romanized = isLastLandmark
+      ? `${spokenRoman}! Arre waah yaar, tum toh bahut accha khel rahe ho, Kota pahunch gaye!`
+      : speaker === 'female_announcer'
+      ? `${spokenRoman}! Next stop reached in Bundi, Rajasthan!`
+      : `${spokenRoman}! We have arrived at ${spokenRoman}, Bundi!`;
 
     const item: QueuedVoiceItem = {
       key: 'location',

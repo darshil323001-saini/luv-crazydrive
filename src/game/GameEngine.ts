@@ -96,17 +96,17 @@ interface DifficultyTuning {
 
 const DIFFICULTY_TUNINGS: Record<DifficultyLevel, DifficultyTuning> = {
   easy: {
-    initialSpeed: 25,
-    maxBonusSpeed: 18,
-    rampDistance: 5800,
-    spawnBaseInterval: 44,
-    spawnMinInterval: 28,
+    initialSpeed: 49,
+    maxBonusSpeed: 43,
+    rampDistance: 7200,
+    spawnBaseInterval: 54,
+    spawnMinInterval: 34,
     maxWaveObstacles: 2,
     maxHealth: 120,
     damageMultiplier: 0.62,
     magnetRadius: 1.75,
-    steerResponse: 13,
-    maxLatSpeed: 14.2,
+    steerResponse: 13.5,
+    maxLatSpeed: 15.0,
     hitboxScale: 0.84,
     invulnDuration: 1.05,
     droneSwayScale: 0.65,
@@ -1016,17 +1016,39 @@ export class GameEngine {
     // ==================== ACTIVE GAMEPLAY ('playing') ====================
     const tuning = DIFFICULTY_TUNINGS[this.difficulty];
     const difficultyRatio = Math.min(1, this.distanceMeters / tuning.rampDistance);
-    const baseCruise = tuning.initialSpeed + difficultyRatio * tuning.maxBonusSpeed;
+    let baseCruise = tuning.initialSpeed + difficultyRatio * tuning.maxBonusSpeed;
+
+    if (this.difficulty === 'easy') {
+      // Easy Mode: Cruise steadily around ~200 KM/H for ~65s, then ramp up to ~350 KM/H
+      if (this.activeRaceSeconds <= 65) {
+        const earlyRamp = Math.min(1, this.activeRaceSeconds / 10);
+        const holdDrift = this.activeRaceSeconds / 65;
+        baseCruise = tuning.initialSpeed + earlyRamp * 4.5 + holdDrift * 3.0; // ~186 -> ~215 KM/H
+      } else {
+        const t = Math.min(1, (this.activeRaceSeconds - 65) / 65);
+        const smooth = t * t * (3 - 2 * t);
+        baseCruise = 56.5 + smooth * 35.6; // ~215 KM/H -> ~350 KM/H
+      }
+    }
 
     let targetSpeed = baseCruise;
-    if (this.controls.accelerate) targetSpeed *= 1.3;
-    else if (this.controls.brake) targetSpeed *= 0.56;
+    if (this.controls.accelerate) {
+      targetSpeed =
+        this.difficulty === 'easy'
+          ? Math.min(92.6, baseCruise * 1.24)
+          : targetSpeed * 1.3;
+    } else if (this.controls.brake) {
+      targetSpeed *= 0.56;
+    }
 
     this.forwardSpeed = THREE.MathUtils.damp(this.forwardSpeed, targetSpeed, 4.2, dt);
 
     // Smooth steering physics scaled by difficulty
     const steerInput = (this.controls.right ? 1 : 0) - (this.controls.left ? 1 : 0);
-    const maxLatSpeed = tuning.maxLatSpeed + difficultyRatio * (this.difficulty === 'easy' ? 1.0 : 2.8);
+    const easyLatFactor =
+      this.difficulty === 'easy' ? Math.min(1, this.forwardSpeed / 88) : difficultyRatio;
+    const maxLatSpeed =
+      tuning.maxLatSpeed + easyLatFactor * (this.difficulty === 'easy' ? 3.2 : 2.8);
     const targetVx = steerInput * maxLatSpeed;
     this.playerVx = THREE.MathUtils.damp(
       this.playerVx,
@@ -1194,21 +1216,33 @@ export class GameEngine {
         );
         const lm = BUNDI_LANDMARKS[sign.landmarkIndex];
         if (lm) {
-          this.currentLocation = lm.nameHi;
+          const isLastLandmark = sign.landmarkIndex === BUNDI_LANDMARKS.length - 1;
+          this.currentLocation = isLastLandmark
+            ? 'अरे वाह यार! कोटा पहुँच गए!'
+            : lm.nameHi;
           if (!this.unlockedLandmarkIds.has(lm.id)) {
             this.unlockedLandmarkIds.add(lm.id);
             this.discoveredLocations = [...this.discoveredLocations, lm.nameHi];
           }
           this.locationNotification = {
             id: `${lm.id}_${Date.now()}`,
-            landmarkName: lm.nameHi,
-            region: 'BALCHAND PARA • BUNDI, RAJASTHAN',
+            landmarkName: isLastLandmark
+              ? 'अरे वाह यार! तुम तो बहुत अच्छा खेल रहे हो, कोटा पहुँच गए!'
+              : lm.nameHi,
+            region: isLastLandmark
+              ? `${lm.nameHi} • कोटा पहुँच गए!`
+              : 'BALCHAND PARA • BUNDI, RAJASTHAN',
             timestamp: Date.now(),
           };
-          this.locationNotifTimer = 3.6;
+          this.locationNotifTimer = isLastLandmark ? 5.2 : 3.6;
 
           this.audio.playLocationUnlock();
-          this.audio.queueLocationAnnouncement(lm.nameHi, lm.announcerSpeaker, lm.nameRoman);
+          this.audio.queueLocationAnnouncement(
+            lm.nameHi,
+            lm.announcerSpeaker,
+            lm.nameRoman,
+            isLastLandmark
+          );
           this.pushHudSnapshot(true);
         }
       }

@@ -135,7 +135,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   });
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.6rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:p-5">
+    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.35rem,env(safe-area-inset-top))] pb-[max(0.6rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:p-5">
       {/* Damage Red Screen Flash */}
       {hud.damageFlash > 0.02 && (
         <div
@@ -149,253 +149,252 @@ export const GameHud: React.FC<GameHudProps> = ({
         <div className="animate-speed-vignette pointer-events-none fixed inset-0 border-4 border-cyan-400/35" />
       )}
 
-      {/* TOP SECTION: Top Bar + High Landmark Notification */}
-      <div className="flex flex-col gap-1.5">
+      {/* TOP SECTION: Compact Top Bar + Optional Portrait Tip */}
+      <div className="flex flex-col gap-1">
         {/* TOP BAR HUD */}
-        <div className="flex items-start justify-between gap-2 sm:gap-3">
-        {/* Top-Left: Driver LUV + Health + Diamonds/Coins + Current Bundi Location */}
-        <div className="pointer-events-auto min-w-[148px] max-w-[46vw] sm:max-w-none sm:min-w-[244px] rounded-xl border border-cyan-500/35 bg-[#060b1d]/90 px-2.5 py-2 sm:px-3.5 sm:py-2.5 shadow-lg">
-          <div className="flex items-center justify-between gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <div>
-                <div className="font-hud text-[9px] sm:text-[10px] font-semibold tracking-widest text-cyan-300 uppercase leading-none">
-                  Driver
+        <div className="flex items-start justify-between gap-1.5 sm:gap-3">
+          {/* Top-Left: Compact Driver LUV + Health + Coins/Diamonds + Landmark Slot */}
+          <div className="pointer-events-auto min-w-[122px] max-w-[43vw] sm:max-w-none sm:min-w-[244px] rounded-lg sm:rounded-xl border border-cyan-500/35 bg-[#060b1d]/88 px-2 py-1 sm:px-3.5 sm:py-2.5 shadow-lg">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-3">
+              <div className="flex items-center gap-1 sm:gap-2">
+                <div>
+                  <div className="font-hud text-[7px] sm:text-[10px] font-semibold tracking-widest text-cyan-300 uppercase leading-none">
+                    Driver
+                  </div>
+                  <div className="font-display text-xs sm:text-lg font-extrabold tracking-wider text-white leading-tight">
+                    LUV
+                  </div>
                 </div>
-                <div className="font-display text-sm sm:text-lg font-extrabold tracking-wider text-white leading-tight">
-                  LUV
+                <span
+                  className={`rounded border px-1 sm:px-1.5 py-0 sm:py-0.5 font-hud text-[7px] sm:text-[9px] font-bold tracking-wider uppercase ${
+                    DIFFICULTY_BADGE_STYLES[hud.difficulty]
+                  }`}
+                >
+                  {hud.difficulty}
+                </span>
+              </div>
+
+              <div className="text-right">
+                <div className="font-hud text-[7px] sm:text-[10px] font-semibold tracking-widest text-slate-400 uppercase leading-none">
+                  Hull
+                </div>
+                <div
+                  className={`font-mono-num text-[10px] sm:text-sm font-bold leading-tight ${
+                    healthPct > 60
+                      ? 'text-cyan-300'
+                      : healthPct > 30
+                      ? 'text-amber-300'
+                      : 'text-rose-400'
+                  }`}
+                >
+                  {Math.round(healthPct)}%
                 </div>
               </div>
+            </div>
+
+            <div className="mt-0.5 sm:mt-1.5 h-1 sm:h-2 w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                className={`h-full transition-all duration-150 ${healthBarColor}`}
+                style={{ width: `${healthPct}%` }}
+              />
+            </div>
+
+            <div className="mt-1 sm:mt-2 flex items-center justify-between gap-1 sm:gap-2 text-[9px] sm:text-[11px] font-mono-num">
+              <span className="text-amber-300 font-semibold">Coins: {hud.coins}</span>
+              <span className="inline-flex items-center gap-0.5 sm:gap-1 font-bold text-cyan-300">
+                <Gem className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-cyan-300" />
+                {hud.diamonds}
+              </span>
+              {hud.combo > 1 && (
+                <span className="font-bold text-amber-300">x{Math.min(hud.combo, 5)}</span>
+              )}
+            </div>
+
+            {/* Landmark Display Inside Left Card (Highlights on New Landmark on Mobile) */}
+            <div
+              key={hud.locationNotification ? hud.locationNotification.id : 'current-loc'}
+              className={`mt-1 sm:mt-1.5 flex items-start gap-1 sm:gap-1.5 border-t pt-1 sm:pt-1.5 text-[9px] sm:text-[11px] transition-colors ${
+                hud.locationNotification
+                  ? 'animate-location-toast rounded border border-amber-400/75 bg-amber-500/18 px-1 py-0.5 md:border-0 md:border-t md:border-slate-800/90 md:bg-transparent md:px-0 md:py-0 md:pt-1.5'
+                  : 'border-slate-800/90'
+              }`}
+            >
+              <MapPin
+                className={`mt-0.5 h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0 ${
+                  hud.locationNotification ? 'animate-pin-float text-amber-300' : 'text-amber-400'
+                }`}
+              />
               <span
-                className={`rounded border px-1 sm:px-1.5 py-0.5 font-hud text-[8px] sm:text-[9px] font-bold tracking-wider uppercase ${
-                  DIFFICULTY_BADGE_STYLES[hud.difficulty]
+                className={`font-semibold max-w-[130px] sm:max-w-[210px] ${
+                  hud.locationNotification
+                    ? 'whitespace-normal leading-snug text-amber-300 font-bold md:truncate md:text-amber-200'
+                    : 'truncate text-amber-200'
                 }`}
               >
-                {hud.difficulty}
+                {hud.locationNotification
+                  ? hud.locationNotification.landmarkName
+                  : hud.currentLocation}
               </span>
             </div>
+          </div>
 
-            <div className="text-right">
-              <div className="font-hud text-[9px] sm:text-[10px] font-semibold tracking-widest text-slate-400 uppercase leading-none">
-                Hull
-              </div>
+          {/* Desktop Center: Landmark Notification Only (Dialogues are Voice-Only) */}
+          <div className="hidden md:flex flex-1 flex-col items-center gap-1.5 px-2">
+            {hud.locationNotification && (
               <div
-                className={`font-mono-num text-xs sm:text-sm font-bold leading-tight ${
-                  healthPct > 60
-                    ? 'text-cyan-300'
-                    : healthPct > 30
-                    ? 'text-amber-300'
-                    : 'text-rose-400'
-                }`}
+                key={hud.locationNotification.id}
+                className="animate-location-toast pointer-events-none flex items-center gap-3 rounded-xl border border-amber-400/70 bg-[#070d24]/95 px-4 py-2.5 shadow-[0_0_24px_rgba(251,191,36,0.28),0_0_14px_rgba(34,211,238,0.2)]"
               >
-                {Math.round(healthPct)}%
+                <div className="animate-pin-float flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-400/60 bg-amber-500/15 text-amber-300">
+                  <MapPin className="h-4.5 w-4.5" />
+                </div>
+                <div className="text-left">
+                  <div className="font-hud text-[9px] font-bold tracking-[0.2em] text-cyan-300 uppercase">
+                    LOCATION DISCOVERED
+                  </div>
+                  <div className="text-base font-extrabold text-amber-300 leading-tight">
+                    {hud.locationNotification.landmarkName}
+                  </div>
+                  <div className="font-hud text-[9px] font-semibold tracking-wider text-slate-300 uppercase">
+                    {hud.locationNotification.region}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-
-          <div className="mt-1 sm:mt-1.5 h-1.5 sm:h-2 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className={`h-full transition-all duration-150 ${healthBarColor}`}
-              style={{ width: `${healthPct}%` }}
-            />
-          </div>
-
-          <div className="mt-1.5 sm:mt-2 flex items-center justify-between gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono-num">
-            <span className="text-amber-300 font-semibold">Coins: {hud.coins}</span>
-            <span className="inline-flex items-center gap-1 font-bold text-cyan-300">
-              <Gem className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-cyan-300" />
-              {hud.diamonds}
-            </span>
-            {hud.combo > 1 && (
-              <span className="font-bold text-amber-300">x{Math.min(hud.combo, 5)}</span>
             )}
           </div>
 
-          <div className="mt-1 sm:mt-1.5 flex items-center gap-1 sm:gap-1.5 border-t border-slate-800/90 pt-1 sm:pt-1.5 text-[10px] sm:text-[11px]">
-            <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 text-amber-400" />
-            <span className="truncate font-semibold text-amber-200 max-w-[120px] sm:max-w-[210px]">
-              {hud.currentLocation}
-            </span>
-          </div>
-        </div>
-
-        {/* Desktop Center: Landmark Notification Only (Dialogues are Voice-Only) */}
-        <div className="hidden md:flex flex-1 flex-col items-center gap-1.5 px-2">
-          {hud.locationNotification && (
-            <div
-              key={hud.locationNotification.id}
-              className="animate-location-toast pointer-events-none flex items-center gap-3 rounded-xl border border-amber-400/70 bg-[#070d24]/95 px-4 py-2.5 shadow-[0_0_24px_rgba(251,191,36,0.28),0_0_14px_rgba(34,211,238,0.2)]"
-            >
-              <div className="animate-pin-float flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-400/60 bg-amber-500/15 text-amber-300">
-                <MapPin className="h-4.5 w-4.5" />
-              </div>
-              <div className="text-left">
-                <div className="font-hud text-[9px] font-bold tracking-[0.2em] text-cyan-300 uppercase">
-                  LOCATION DISCOVERED
+          {/* Top-Right: Compact Telemetry + Smaller Action Icons on Mobile */}
+          <div className="pointer-events-auto flex flex-col items-end gap-1 sm:gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-4 rounded-lg sm:rounded-xl border border-purple-500/35 bg-[#060b1d]/88 px-2 py-1 sm:px-3.5 sm:py-2.5 shadow-lg">
+              <div className="text-right">
+                <div className="font-hud text-[7px] sm:text-[10px] font-semibold tracking-widest text-purple-300 uppercase leading-none">
+                  Score
                 </div>
-                <div className="text-base font-extrabold text-amber-300 leading-tight">
-                  {hud.locationNotification.landmarkName}
-                </div>
-                <div className="font-hud text-[9px] font-semibold tracking-wider text-slate-300 uppercase">
-                  BALCHAND PARA • BUNDI
+                <div className="font-mono-num text-[10px] sm:text-xl font-bold text-white leading-tight">
+                  {hud.score.toLocaleString()}
                 </div>
               </div>
-            </div>
-          )}
-        </div>
 
-        {/* Top-Right: Telemetry + Easy-Tap Action Buttons */}
-        <div className="pointer-events-auto flex flex-col items-end gap-1.5 sm:gap-2">
-          <div className="flex items-center gap-2 sm:gap-4 rounded-xl border border-purple-500/35 bg-[#060b1d]/90 px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 shadow-lg">
-            <div className="text-right">
-              <div className="font-hud text-[9px] sm:text-[10px] font-semibold tracking-widest text-purple-300 uppercase leading-none">
-                Score
-              </div>
-              <div className="font-mono-num text-xs sm:text-xl font-bold text-white leading-tight">
-                {hud.score.toLocaleString()}
-              </div>
-            </div>
+              <div className="h-4 sm:h-7 w-px bg-slate-800" />
 
-            <div className="h-6 sm:h-7 w-px bg-slate-800" />
-
-            <div className="text-right">
-              <div className="font-hud text-[9px] sm:text-[10px] font-semibold tracking-widest text-slate-400 uppercase leading-none">
-                Dist
-              </div>
-              <div className="font-mono-num text-xs sm:text-base font-bold text-slate-100 leading-tight">
-                {hud.distanceMeters}m
-              </div>
-            </div>
-
-            <div className="h-6 sm:h-7 w-px bg-slate-800" />
-
-            <div className="text-right">
-              <div className="font-hud text-[9px] sm:text-[10px] font-semibold tracking-widest text-cyan-300 uppercase leading-none">
-                Speed
-              </div>
-              <div className="font-mono-num text-xs sm:text-xl font-extrabold text-cyan-300 leading-tight">
-                {hud.speedKmh}{' '}
-                <span className="text-[8px] sm:text-[10px] font-semibold text-slate-400">KM/H</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={onToggleCamera}
-              title="Switch Camera (C)"
-              aria-label="Switch Camera"
-              className="flex h-10 min-w-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-[#080f28]/92 px-2.5 sm:px-3 text-xs font-semibold text-slate-200 transition-colors hover:border-cyan-400 hover:text-white active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              <Camera className="h-4 w-4 text-cyan-300" />
-              <span className="hidden sm:inline">
-                {hud.cameraMode === 'cockpit' ? 'Cockpit' : 'Chase'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleTouchControls}
-              title="Toggle On-Screen Touch Controls"
-              aria-label="Toggle Touch Controls"
-              className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors active:scale-95 cursor-pointer ${
-                showTouchControls
-                  ? 'border-cyan-400 bg-cyan-950/85 text-cyan-300'
-                  : 'border-slate-700 bg-[#080f28]/92 text-slate-300 hover:border-cyan-400 hover:text-white'
-              }`}
-            >
-              <Gamepad2 className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenSoundSettings}
-              title="Sound & Voice Settings"
-              aria-label="Sound Settings"
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 bg-[#080f28]/92 text-slate-200 transition-colors hover:border-purple-400 hover:text-white active:scale-95 cursor-pointer"
-            >
-              <SlidersHorizontal className="h-4 w-4 text-purple-300" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleMute}
-              title={muted ? 'Unmute Sound' : 'Mute Sound'}
-              aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 bg-[#080f28]/92 text-slate-200 transition-colors hover:border-cyan-400 hover:text-white active:scale-95 cursor-pointer"
-            >
-              {muted ? (
-                <VolumeX className="h-4 w-4 text-rose-400" />
-              ) : (
-                <Volume2 className="h-4 w-4 text-cyan-300" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onTogglePause}
-              title="Pause Race (Space)"
-              aria-label="Pause Race"
-              className="flex h-10 min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-cyan-500/45 bg-[#081330]/95 px-2.5 sm:px-3 text-xs font-bold text-slate-100 transition-colors hover:border-cyan-400 hover:text-white active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              <Pause className="h-4 w-4 text-purple-300" />
-              <span className="hidden sm:inline">Pause</span>
-            </button>
-          </div>
-        </div>
-        </div>
-
-        {/* Mobile Top Notification Stack: Landmark Only (Higher Up, No Dialogue Text) */}
-        <div className="md:hidden flex flex-col items-center gap-1">
-          {hud.locationNotification && (
-            <div
-              key={hud.locationNotification.id}
-              className="animate-location-toast pointer-events-none flex items-center gap-2 rounded-xl border border-amber-400/75 bg-[#070d24]/92 px-3 py-1.5 shadow-[0_0_18px_rgba(251,191,36,0.25)]"
-            >
-              <div className="animate-pin-float flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-amber-400/60 bg-amber-500/15 text-amber-300">
-                <MapPin className="h-3.5 w-3.5" />
-              </div>
-              <div className="text-left">
-                <div className="font-hud text-[8px] font-bold tracking-[0.16em] text-cyan-300 uppercase leading-none">
-                  LANDMARK
+              <div className="text-right">
+                <div className="font-hud text-[7px] sm:text-[10px] font-semibold tracking-widest text-slate-400 uppercase leading-none">
+                  Dist
                 </div>
-                <div className="text-xs font-extrabold text-amber-300 leading-tight">
-                  {hud.locationNotification.landmarkName}
+                <div className="font-mono-num text-[10px] sm:text-base font-bold text-slate-100 leading-tight">
+                  {hud.distanceMeters}m
+                </div>
+              </div>
+
+              <div className="h-4 sm:h-7 w-px bg-slate-800" />
+
+              <div className="text-right">
+                <div className="font-hud text-[7px] sm:text-[10px] font-semibold tracking-widest text-cyan-300 uppercase leading-none">
+                  Speed
+                </div>
+                <div className="font-mono-num text-[10px] sm:text-xl font-extrabold text-cyan-300 leading-tight">
+                  {hud.speedKmh}{' '}
+                  <span className="text-[7px] sm:text-[10px] font-semibold text-slate-400">KM/H</span>
                 </div>
               </div>
             </div>
-          )}
 
-          {showPortraitTip && (
-            <div className="pointer-events-auto flex w-full max-w-xs items-center justify-between gap-2 rounded-xl border border-cyan-400/50 bg-[#070f28]/92 px-2.5 py-1.5 shadow-lg">
-              <div className="flex items-center gap-2">
-                <RotateCw className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
-                <span className="text-[11px] font-bold text-white leading-tight">
-                  बेहतर गेमिंग के लिए फोन घुमाएँ — घुमाकर खेलने से गेमप्ले और अच्छा होगा।
+            <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-2">
+              <button
+                type="button"
+                onClick={onToggleCamera}
+                title="Switch Camera (C)"
+                aria-label="Switch Camera"
+                className="flex h-7 min-w-[28px] sm:h-10 sm:min-w-[40px] items-center justify-center gap-1.5 rounded-md sm:rounded-lg border border-slate-700 bg-[#080f28]/90 px-1.5 sm:px-3 text-xs font-semibold text-slate-200 transition-colors hover:border-cyan-400 hover:text-white active:scale-95 cursor-pointer whitespace-nowrap"
+              >
+                <Camera className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-cyan-300" />
+                <span className="hidden sm:inline">
+                  {hud.cameraMode === 'cockpit' ? 'Cockpit' : 'Chase'}
                 </span>
-              </div>
-              {onDismissPortraitTip && (
-                <button
-                  type="button"
-                  onClick={onDismissPortraitTip}
-                  aria-label="Dismiss rotation tip"
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleTouchControls}
+                title="Toggle On-Screen Touch Controls"
+                aria-label="Toggle Touch Controls"
+                className={`flex h-7 w-7 sm:h-10 sm:w-10 items-center justify-center rounded-md sm:rounded-lg border transition-colors active:scale-95 cursor-pointer ${
+                  showTouchControls
+                    ? 'border-cyan-400 bg-cyan-950/85 text-cyan-300'
+                    : 'border-slate-700 bg-[#080f28]/90 text-slate-300 hover:border-cyan-400 hover:text-white'
+                }`}
+              >
+                <Gamepad2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenSoundSettings}
+                title="Sound & Voice Settings"
+                aria-label="Sound Settings"
+                className="flex h-7 w-7 sm:h-10 sm:w-10 items-center justify-center rounded-md sm:rounded-lg border border-slate-700 bg-[#080f28]/90 text-slate-200 transition-colors hover:border-purple-400 hover:text-white active:scale-95 cursor-pointer"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-purple-300" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleMute}
+                title={muted ? 'Unmute Sound' : 'Mute Sound'}
+                aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
+                className="flex h-7 w-7 sm:h-10 sm:w-10 items-center justify-center rounded-md sm:rounded-lg border border-slate-700 bg-[#080f28]/90 text-slate-200 transition-colors hover:border-cyan-400 hover:text-white active:scale-95 cursor-pointer"
+              >
+                {muted ? (
+                  <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-rose-400" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-cyan-300" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onTogglePause}
+                title="Pause Race (Space)"
+                aria-label="Pause Race"
+                className="flex h-7 min-w-[30px] sm:h-10 sm:min-w-[44px] items-center justify-center gap-1.5 rounded-md sm:rounded-lg border border-cyan-500/45 bg-[#081330]/92 px-1.5 sm:px-3 text-xs font-bold text-slate-100 transition-colors hover:border-cyan-400 hover:text-white active:scale-95 cursor-pointer whitespace-nowrap"
+              >
+                <Pause className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-purple-300" />
+                <span className="hidden sm:inline">Pause</span>
+              </button>
             </div>
-          )}
+          </div>
         </div>
 
-        {/* Floating Diamond +SCORE Celebration Notice (Pinned High, Out of Road View) */}
+        {/* Mobile Portrait Orientation Suggestion (Slim, Non-Overlapping) */}
+        {showPortraitTip && (
+          <div className="md:hidden mx-auto pointer-events-auto flex w-full max-w-xs items-center justify-between gap-2 rounded-lg border border-cyan-400/50 bg-[#070f28]/90 px-2 py-1 shadow-lg">
+            <div className="flex items-center gap-1.5">
+              <RotateCw className="h-3 w-3 shrink-0 text-cyan-300" />
+              <span className="text-[10px] font-bold text-white leading-tight">
+                बेहतर गेमिंग के लिए फोन घुमाएँ — घुमाकर खेलने से गेमप्ले और अच्छा होगा।
+              </span>
+            </div>
+            {onDismissPortraitTip && (
+              <button
+                type="button"
+                onClick={onDismissPortraitTip}
+                aria-label="Dismiss rotation tip"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-400 hover:text-white cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Floating Diamond +SCORE Celebration Notice (Compact & Pinned High) */}
         {hud.floatingScoreNotice && hud.phase === 'playing' && (
           <div
             key={hud.floatingScoreNotice.id}
-            className="animate-score-pop pointer-events-none mx-auto flex items-center gap-1.5 rounded-xl border border-cyan-300/70 bg-[#07152f]/90 px-3 py-1 shadow-[0_0_20px_rgba(34,211,238,0.4)]"
+            className="animate-score-pop pointer-events-none mx-auto flex items-center gap-1 rounded-lg border border-cyan-300/70 bg-[#07152f]/90 px-2.5 py-0.5 sm:px-3 sm:py-1 shadow-[0_0_16px_rgba(34,211,238,0.38)]"
           >
-            <Gem className="h-3.5 w-3.5 text-amber-300" />
-            <span className="font-display text-xs sm:text-sm font-black tracking-wider text-amber-300">
+            <Gem className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-300" />
+            <span className="font-display text-[10px] sm:text-sm font-black tracking-wider text-amber-300">
               {hud.floatingScoreNotice.text}
             </span>
           </div>
