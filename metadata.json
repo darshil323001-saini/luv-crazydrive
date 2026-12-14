@@ -1,0 +1,6 @@
+{
+  "name": "LUV – CRAZY DRIVE",
+  "description": "3D futuristic cyberpunk comedy arcade racing game starring LUV with expressive Hindi voice commentary.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
