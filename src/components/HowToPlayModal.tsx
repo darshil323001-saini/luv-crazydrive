@@ -7,10 +7,10 @@ interface HowToPlayModalProps {
 
 export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030614]/88 p-4">
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl border border-cyan-500/35 bg-[#080d22] p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <h2 className="font-display text-xl font-bold tracking-wide text-cyan-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030614]/88 p-3 sm:p-4">
+      <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-xl border border-cyan-500/35 bg-[#080d22] p-4 sm:p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3 sm:pb-4">
+          <h2 className="font-display text-lg sm:text-xl font-bold tracking-wide text-cyan-300">
             How To Play · Bundi Edition
           </h2>
           <button
@@ -46,12 +46,12 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
               </li>
               <li>
                 <span className="font-semibold text-amber-300">8 Bundi Landmarks:</span> Pass
-                historic landmarks roughly every minute from Nagpas Ganesh Ji to Malan Masi Balaji.
+                historic landmarks roughly every 20 seconds from Nagpas Ganesh Ji to Malan Masi Balaji.
               </li>
               <li>
                 <span className="font-semibold text-emerald-300">Difficulty Modes:</span> Starts on{' '}
-                <span className="font-bold text-white">EASY</span> by default for relaxed fun, or
-                pick <span className="font-bold text-white">NORMAL</span> /{' '}
+                <span className="font-bold text-white">EASY</span> by default, or pick{' '}
+                <span className="font-bold text-white">NORMAL</span> /{' '}
                 <span className="font-bold text-white">HARD</span> on the Main Menu.
               </li>
             </ul>
@@ -91,10 +91,10 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                 Mobile Touch
               </div>
               <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
-                <li>Use Left / Right arrows on bottom-left to weave between lanes.</li>
-                <li>Hold Boost pedal on bottom-right for turbo acceleration.</li>
-                <li>Hold Brake pedal on bottom-right for tight dodges.</li>
-                <li>Tap Cockpit View anytime to ride inside with LUV!</li>
+                <li>Use LEFT / RIGHT buttons on bottom-left with your left thumb.</li>
+                <li>Hold ACCEL on bottom-right for turbo acceleration.</li>
+                <li>Hold BRAKE on bottom-right to slow down for tight dodges.</li>
+                <li>Hold steering and ACCEL simultaneously for smooth high-speed weaving!</li>
               </ul>
             </div>
           </div>

@@ -49,6 +49,7 @@ export interface BundiLandmark {
   id: string;
   index: number;
   nameHi: string;
+  nameRoman: string;
   triggerDistanceMeters: number;
   announcerSpeaker: 'female_announcer' | 'male_commentator';
 }

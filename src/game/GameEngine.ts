@@ -96,20 +96,20 @@ interface DifficultyTuning {
 
 const DIFFICULTY_TUNINGS: Record<DifficultyLevel, DifficultyTuning> = {
   easy: {
-    initialSpeed: 18,
-    maxBonusSpeed: 8,
-    rampDistance: 9500,
-    spawnBaseInterval: 64,
-    spawnMinInterval: 48,
-    maxWaveObstacles: 1,
-    maxHealth: 160,
-    damageMultiplier: 0.35,
-    magnetRadius: 2.2,
-    steerResponse: 11,
-    maxLatSpeed: 12.5,
-    hitboxScale: 0.72,
-    invulnDuration: 1.5,
-    droneSwayScale: 0.35,
+    initialSpeed: 25,
+    maxBonusSpeed: 18,
+    rampDistance: 5800,
+    spawnBaseInterval: 44,
+    spawnMinInterval: 28,
+    maxWaveObstacles: 2,
+    maxHealth: 120,
+    damageMultiplier: 0.62,
+    magnetRadius: 1.75,
+    steerResponse: 13,
+    maxLatSpeed: 14.2,
+    hitboxScale: 0.84,
+    invulnDuration: 1.05,
+    droneSwayScale: 0.65,
   },
   normal: {
     initialSpeed: 29,
@@ -164,6 +164,7 @@ export class GameEngine {
   private textures!: ProceduralTextureSet;
   private playerCar!: PlayerCarRig;
   private isSoftwareGl = false;
+  private isMobileDevice = false;
   private disposed = false;
   private frameId = 0;
   private clock = new THREE.Clock();
@@ -217,12 +218,12 @@ export class GameEngine {
   private comboTimer = 0;
   private topSpeedKmh = 0;
 
-  // Bundi landmark progression (~1 minute per landmark)
+  // Bundi landmark progression (~20s per landmark)
   private currentLocation = 'बालचंद पाड़ा • बूंदी';
   private discoveredLocations: string[] = [];
   private unlockedLandmarkIds = new Set<string>();
   private activeRaceSeconds = 0;
-  private nextLandmarkSpawnSeconds = 50;
+  private nextLandmarkSpawnSeconds = 15;
   private nextLandmarkIndex = 0;
   private locationNotification: LocationNotification | null = null;
   private locationNotifTimer = 0;
@@ -277,6 +278,8 @@ export class GameEngine {
     this.buildSpeedLines();
 
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
     this.handleResize();
 
     this.clock.start();
@@ -341,20 +344,33 @@ export class GameEngine {
     }
   }
 
+  private detectMobileDevice(): boolean {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia('(pointer: coarse)').matches ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    );
+  }
+
   private initRendererAndScene(): void {
     this.isSoftwareGl = this.detectSoftwareWebGL();
+    this.isMobileDevice = this.detectMobileDevice();
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
+      antialias: !this.isSoftwareGl && !this.isMobileDevice,
       powerPreference: 'high-performance',
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2)
+      this.isSoftwareGl
+        ? 1
+        : this.isMobileDevice
+        ? Math.min(window.devicePixelRatio, 1.5)
+        : Math.min(window.devicePixelRatio, 2)
     );
-    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && !this.isMobileDevice;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
 
@@ -392,7 +408,7 @@ export class GameEngine {
 
     const keyLight = new THREE.DirectionalLight(0xffe8c2, 1.9);
     keyLight.position.set(16, 28, 18);
-    if (!this.isSoftwareGl) {
+    if (!this.isSoftwareGl && !this.isMobileDevice) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.near = 2;
@@ -626,7 +642,7 @@ export class GameEngine {
   }
 
   private buildSpeedLines(): void {
-    const count = 90;
+    const count = this.isMobileDevice ? 55 : 90;
     this.speedLinePositions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       this.speedLinePositions[i * 3] = (Math.random() - 0.5) * 26;
@@ -659,8 +675,9 @@ export class GameEngine {
     hexColor: number,
     spread = 9
   ): void {
+    const targetCount = this.isMobileDevice ? Math.max(2, Math.ceil(count * 0.55)) : count;
     let spawned = 0;
-    for (let i = 0; i < this.MAX_PARTICLES && spawned < count; i++) {
+    for (let i = 0; i < this.MAX_PARTICLES && spawned < targetCount; i++) {
       const p = this.particles[i];
       if (!p.active) {
         p.active = true;
@@ -746,7 +763,7 @@ export class GameEngine {
     this.discoveredLocations = [];
     this.unlockedLandmarkIds.clear();
     this.activeRaceSeconds = 0;
-    this.nextLandmarkSpawnSeconds = 52;
+    this.nextLandmarkSpawnSeconds = 15;
     this.nextLandmarkIndex = 0;
     this.locationNotification = null;
     this.locationNotifTimer = 0;
@@ -919,15 +936,17 @@ export class GameEngine {
       this.scrollEnvironment(scrollSpeed, dt);
       this.animateCarVisuals(scrollSpeed, 0, false, elapsed, dt);
 
+      const portraitBoost = this.camera.aspect < 1 ? Math.min(18, (1 - this.camera.aspect) * 28) : 0;
+      const orbitDist = 5.6 + (this.camera.aspect < 1 ? 1.5 : 0);
       _camTargetPos.set(
-        Math.sin(this.menuOrbitAngle) * 5.6,
+        Math.sin(this.menuOrbitAngle) * orbitDist,
         2.15 + Math.sin(elapsed * 0.9) * 0.22,
-        Math.cos(this.menuOrbitAngle) * 5.6
+        Math.cos(this.menuOrbitAngle) * orbitDist
       );
       this.camera.position.lerp(_camTargetPos, 1 - Math.exp(-4 * dt));
       _camLookAt.set(0, 0.85, -0.2);
       this.camera.lookAt(_camLookAt);
-      this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 54, 4, dt);
+      this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 54 + portraitBoost, 4, dt);
       this.camera.updateProjectionMatrix();
       this.updateParticles(dt);
       return;
@@ -1072,12 +1091,15 @@ export class GameEngine {
       }
     }
 
-    // Continuous lively Hindi commentary (waits cleanly if another voice is speaking)
-    if (!this.audio.isVoiceBusy()) {
+    // Continuous lively Hindi commentary (pauses briefly right before a landmark so landmark name speaks immediately)
+    const landmarkApproaching =
+      this.landmarkSigns.some((s) => !s.triggered) ||
+      this.activeRaceSeconds >= this.nextLandmarkSpawnSeconds - 2.0;
+    if (!this.audio.isVoiceBusy() && !landmarkApproaching) {
       this.commentaryTimer -= dt;
       if (this.commentaryTimer <= 0) {
         this.triggerRandomCommentary();
-        this.commentaryTimer = 3.4 + Math.random() * 2.0;
+        this.commentaryTimer = 4.0 + Math.random() * 2.2;
       }
     }
 
@@ -1136,12 +1158,11 @@ export class GameEngine {
   }
 
   private updateBundiLandmarkProgression(dt: number): void {
-    // Spawn next landmark signboard ~1 minute apart (first signboard ~52s, then every ~60s)
+    // Spawn next landmark signboard every ~20 seconds
     if (this.activeRaceSeconds >= this.nextLandmarkSpawnSeconds) {
       const lm = BUNDI_LANDMARKS[this.nextLandmarkIndex % BUNDI_LANDMARKS.length];
       this.nextLandmarkIndex++;
-      // Next signboard appears ~60 seconds later so landmarks never repeat rapidly
-      this.nextLandmarkSpawnSeconds = this.activeRaceSeconds + 60;
+      this.nextLandmarkSpawnSeconds = this.activeRaceSeconds + 20;
 
       const tex = this.textures.landmarkTextures[lm.id];
       if (tex) {
@@ -1166,6 +1187,11 @@ export class GameEngine {
 
       if (!sign.triggered && sign.z >= -4) {
         sign.triggered = true;
+        // Keep exact ~20s cadence between reached landmarks
+        this.nextLandmarkSpawnSeconds = Math.max(
+          this.nextLandmarkSpawnSeconds,
+          this.activeRaceSeconds + 15.5
+        );
         const lm = BUNDI_LANDMARKS[sign.landmarkIndex];
         if (lm) {
           this.currentLocation = lm.nameHi;
@@ -1182,7 +1208,7 @@ export class GameEngine {
           this.locationNotifTimer = 3.6;
 
           this.audio.playLocationUnlock();
-          this.audio.queueLocationAnnouncement(lm.nameHi, lm.announcerSpeaker);
+          this.audio.queueLocationAnnouncement(lm.nameHi, lm.announcerSpeaker, lm.nameRoman);
           this.pushHudSnapshot(true);
         }
       }
@@ -1239,8 +1265,9 @@ export class GameEngine {
     const laneIndices = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
     let obstacleCount: number;
     if (this.difficulty === 'easy') {
-      // Very easy: almost always 1 obstacle with huge open lanes
-      obstacleCount = difficultyRatio > 0.65 && Math.random() < 0.25 ? 2 : 1;
+      // Easy mode: brisk pace with 1-2 obstacles so dodging feels engaging
+      const twoChance = 0.25 + difficultyRatio * 0.45;
+      obstacleCount = Math.random() < twoChance ? 2 : 1;
     } else {
       const maxObs =
         difficultyRatio > 0.4
@@ -1265,8 +1292,7 @@ export class GameEngine {
       else if (roll < 0.82) kind = 'energy_block';
       else if (
         roll < 0.92 &&
-        this.difficulty !== 'easy' &&
-        difficultyRatio > 0.15
+        (this.difficulty !== 'easy' ? difficultyRatio > 0.15 : difficultyRatio > 0.35)
       ) {
         kind = 'moving_drone';
       } else {
@@ -1284,7 +1310,7 @@ export class GameEngine {
       const relSpeed =
         kind === 'car'
           ? this.difficulty === 'easy'
-            ? 8 + Math.random() * 3
+            ? 10 + Math.random() * 4
             : 12 + Math.random() * 6
           : kind === 'cyclist'
           ? 5
@@ -1675,6 +1701,8 @@ export class GameEngine {
     const shakeX = (Math.random() - 0.5) * this.shakeIntensity * 0.7;
     const shakeY = (Math.random() - 0.5) * this.shakeIntensity * 0.5;
 
+    const portraitBoost = this.camera.aspect < 1 ? Math.min(18, (1 - this.camera.aspect) * 30) : 0;
+
     if (this.cameraMode === 'cockpit') {
       _camTargetPos.set(
         this.playerX + shakeX * 0.45,
@@ -1690,16 +1718,17 @@ export class GameEngine {
         10,
         dt
       );
-      const targetFov = boosting ? 80 : 72;
+      const targetFov = (boosting ? 80 : 72) + portraitBoost * 0.65;
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 6, dt);
       this.camera.updateProjectionMatrix();
       return;
     }
 
+    const portraitZOffset = this.camera.aspect < 1 ? 1.35 : 0;
     _camTargetPos.set(
       this.playerX * 0.82 + shakeX,
       2.65 + shakeY,
-      6.45 + (boosting ? 0.6 : 0)
+      6.45 + portraitZOffset + (boosting ? 0.6 : 0)
     );
     this.camera.position.lerp(_camTargetPos, 1 - Math.exp(-10 * dt));
     _camLookAt.set(this.playerX * 0.9, 1.05, -10);
@@ -1712,7 +1741,7 @@ export class GameEngine {
     );
 
     const targetFov =
-      60 + Math.min(18, (this.forwardSpeed / 80) * 14) + (boosting ? 6 : 0);
+      60 + portraitBoost + Math.min(18, (this.forwardSpeed / 80) * 14) + (boosting ? 6 : 0);
     this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 5, dt);
     this.camera.updateProjectionMatrix();
   }
@@ -1801,6 +1830,8 @@ export class GameEngine {
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleResize);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
     this.audio.setVoiceDisplayListener(null);
 
     this.clearDynamicEntities();

@@ -97,6 +97,7 @@ export class AudioManager {
   private activeAudioElement: HTMLAudioElement | null = null;
   private activeUtterance: SpeechSynthesisUtterance | null = null;
   private speakDelayTimer: number | null = null;
+  private queueNextTimer: number | null = null;
   private speechKeepAliveTimer: number | null = null;
   private speechFallbackTimer: number | null = null;
   private subtitleClearTimer: number | null = null;
@@ -377,44 +378,65 @@ export class AudioManager {
   private scheduleMusicStep(step: number, time: number): void {
     if (!this.ctx || !this.musicGain || this.settings.muted) return;
 
+    // 1. Punchy Kick + Sub-Thump on beats 0, 4, 8, 12
     if (step % 4 === 0) {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(125, time);
-      osc.frequency.exponentialRampToValueAtTime(38, time + 0.11);
-      gain.gain.setValueAtTime(0.3, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+      osc.frequency.setValueAtTime(145, time);
+      osc.frequency.exponentialRampToValueAtTime(36, time + 0.14);
+      gain.gain.setValueAtTime(0.38, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
       osc.connect(gain);
       gain.connect(this.musicGain);
       osc.start(time);
-      osc.stop(time + 0.14);
+      osc.stop(time + 0.17);
     }
 
     if (step % 2 === 1) {
-      this.playNoisePulse(time, 0.035, 6500, 0.055, this.musicGain);
+      this.playNoisePulse(time, 0.035, 6500, 0.05, this.musicGain);
     }
 
-    const bassNotes = [73.42, 73.42, 87.31, 73.42, 98.0, 98.0, 110.0, 65.41];
-    const note = bassNotes[Math.floor(step / 2) % bassNotes.length];
+    // 2. Deep Sub-Bass Groove (warm low-end sine wave) + Resonant Synth Bassline
+    const bassNotes = [55.0, 55.0, 65.41, 55.0, 73.42, 73.42, 82.41, 49.0];
+    const subFreq = bassNotes[Math.floor(step / 2) % bassNotes.length];
+    const midFreq = step % 4 === 3 ? subFreq * 2 : subFreq * 1.5;
+
+    if (step % 2 === 0) {
+      // Sustained sub-bass body
+      const subOsc = this.ctx.createOscillator();
+      const subGain = this.ctx.createGain();
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(subFreq, time);
+      subGain.gain.setValueAtTime(0.28, time);
+      subGain.gain.exponentialRampToValueAtTime(0.001, time + 0.21);
+      subOsc.connect(subGain);
+      subGain.connect(this.musicGain);
+      subOsc.start(time);
+      subOsc.stop(time + 0.22);
+    }
+
     if (step % 2 === 0 || step % 4 === 3) {
+      // Driving cyberpunk resonant mid-bass
       const osc = this.ctx.createOscillator();
       const filter = this.ctx.createBiquadFilter();
       const gain = this.ctx.createGain();
       osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(note, time);
+      osc.frequency.setValueAtTime(step % 4 === 3 ? midFreq : subFreq * 2, time);
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(550, time);
-      filter.frequency.exponentialRampToValueAtTime(180, time + 0.1);
-      gain.gain.setValueAtTime(0.13, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
+      filter.Q.value = 3.5;
+      filter.frequency.setValueAtTime(780, time);
+      filter.frequency.exponentialRampToValueAtTime(190, time + 0.14);
+      gain.gain.setValueAtTime(0.2, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
       osc.connect(filter);
       filter.connect(gain);
       gain.connect(this.musicGain);
       osc.start(time);
-      osc.stop(time + 0.12);
+      osc.stop(time + 0.16);
     }
 
+    // 3. Cyberpunk Synth Arpeggio
     const arpScale = [293.66, 349.23, 440.0, 523.25, 587.33, 440.0, 349.23, 523.25];
     if (step % 2 === 0) {
       const freq = arpScale[(step / 2) % arpScale.length];
@@ -422,7 +444,7 @@ export class AudioManager {
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, time);
-      gain.gain.setValueAtTime(0.05, time);
+      gain.gain.setValueAtTime(0.045, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
       osc.connect(gain);
       gain.connect(this.musicGain);
@@ -565,20 +587,20 @@ export class AudioManager {
   public playLocationUnlock(): void {
     if (!this.ctx || !this.sfxGain || this.settings.muted) return;
     const t = this.ctx.currentTime;
-    const notes = [440, 554.37, 659.25, 739.99, 880];
+    const notes = [523.25, 659.25, 783.99];
     notes.forEach((freq, i) => {
       if (!this.ctx || !this.sfxGain) return;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
-      const start = t + i * 0.065;
+      const start = t + i * 0.05;
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.14, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+      gain.gain.setValueAtTime(0.08, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
       osc.connect(gain);
       gain.connect(this.sfxGain);
       osc.start(start);
-      osc.stop(start + 0.3);
+      osc.stop(start + 0.2);
     });
   }
 
@@ -986,32 +1008,31 @@ export class AudioManager {
 
   public queueLocationAnnouncement(
     landmarkNameHi: string,
-    speaker: 'female_announcer' | 'male_commentator'
+    speaker: 'female_announcer' | 'male_commentator',
+    landmarkNameRoman?: string
   ): void {
     this.speakers = loadSpeakerProfiles();
     const profile = this.speakers[speaker];
     const text =
       speaker === 'female_announcer'
-        ? `अगला पड़ाव: ${landmarkNameHi}, बालचंद पाड़ा, बूंदी!`
-        : `हम पहुँच चुके हैं ${landmarkNameHi}, बूंदी राजस्थान!`;
+        ? `${landmarkNameHi}! अगला पड़ाव आ गया है, बूंदी राजस्थान!`
+        : `${landmarkNameHi}! हम पहुँच चुके हैं ${landmarkNameHi}, बूंदी!`;
+
+    const spokenRoman = landmarkNameRoman || landmarkNameHi;
+    const romanized =
+      speaker === 'female_announcer'
+        ? `${spokenRoman}! Next stop reached in Bundi, Rajasthan!`
+        : `${spokenRoman}! We have arrived at ${spokenRoman}, Bundi!`;
 
     const item: QueuedVoiceItem = {
       key: 'location',
       speaker,
       text,
-      romanized: `Location Discovered: ${landmarkNameHi}, Balchand Para, Bundi, Rajasthan!`,
+      romanized,
       pitch: this.singleVoiceMode ? 1.02 : profile.pitch,
       rate: this.singleVoiceMode ? 1.02 : profile.rate,
-      priority: 2,
+      priority: 4,
     };
-
-    if (this.isSpeaking && this.currentPriority >= 3) {
-      if (!this.voiceQueue.some((q) => q.key === 'location')) {
-        this.voiceQueue.push(item);
-        this.voiceQueue.sort((a, b) => b.priority - a.priority);
-      }
-      return;
-    }
 
     this.enqueueWithPriority(item);
   }
@@ -1025,31 +1046,43 @@ export class AudioManager {
       return;
     }
 
-    // Remove lower-priority pending items in the queue
-    this.voiceQueue = this.voiceQueue.filter((q) => q.priority >= item.priority);
+    // Keep pending items that are equal/higher priority OR landmark announcements
+    const kept: QueuedVoiceItem[] = [];
+    for (const q of this.voiceQueue) {
+      if (q.priority >= item.priority || q.key === 'location') {
+        kept.push(q);
+      } else {
+        q.onComplete?.();
+      }
+    }
+    this.voiceQueue = kept;
 
     // Prevent duplicate queued events or re-queuing what is currently speaking
-    if (this.voiceQueue.some((q) => q.key === item.key)) {
+    if (item.key !== 'location' && this.voiceQueue.some((q) => q.key === item.key)) {
       item.onComplete?.();
       return;
     }
-    if (this.isSpeaking && this.currentKey === item.key) {
+    if (item.key === 'location') {
+      // Replace any older unplayed landmark announcement with the latest one
+      this.voiceQueue = this.voiceQueue.filter((q) => q.key !== 'location');
+    }
+    if (this.isSpeaking && this.currentKey === item.key && item.key !== 'location') {
       item.onComplete?.();
       return;
     }
 
-    // NEVER prematurely cancel an actively speaking dialogue — wait for completion!
+    // NEVER prematurely cancel or overlap an actively speaking dialogue — wait for completion!
     if (this.isSpeaking) {
-      if (this.voiceQueue.length < 2) {
+      if (this.voiceQueue.length < 3) {
         this.voiceQueue.push(item);
         this.voiceQueue.sort((a, b) => b.priority - a.priority);
       } else {
-        // Replace lowest-priority queued item if incoming item has higher priority
         const lowestIdx = this.voiceQueue.reduce(
           (minIdx, q, idx, arr) => (q.priority < arr[minIdx].priority ? idx : minIdx),
           0
         );
         if (item.priority > this.voiceQueue[lowestIdx].priority) {
+          this.voiceQueue[lowestIdx].onComplete?.();
           this.voiceQueue[lowestIdx] = item;
           this.voiceQueue.sort((a, b) => b.priority - a.priority);
         } else {
@@ -1071,6 +1104,10 @@ export class AudioManager {
 
   private stopCurrentVoice(): void {
     this.playbackGen++;
+    if (this.queueNextTimer !== null) {
+      clearTimeout(this.queueNextTimer);
+      this.queueNextTimer = null;
+    }
     if (this.speakDelayTimer !== null) {
       clearTimeout(this.speakDelayTimer);
       this.speakDelayTimer = null;
@@ -1105,6 +1142,10 @@ export class AudioManager {
 
   private async processVoiceQueue(): Promise<void> {
     if (this.isSpeaking || this.voiceQueue.length === 0) return;
+    if (this.subtitleClearTimer !== null) {
+      clearTimeout(this.subtitleClearTimer);
+      this.subtitleClearTimer = null;
+    }
     const next = this.voiceQueue.shift()!;
     this.isSpeaking = true;
     this.currentPriority = next.priority;
@@ -1146,16 +1187,26 @@ export class AudioManager {
         this.speakDelayTimer = null;
       }
       this.activeUtterance = null;
-      this.isSpeaking = false;
       this.currentPriority = 1;
       this.currentKey = null;
-      this.subtitleClearTimer = window.setTimeout(() => {
-        if (!this.isSpeaking) {
-          this.onVoiceDisplay?.(null);
-        }
-      }, 650);
       next.onComplete?.();
-      void this.processVoiceQueue();
+
+      if (this.voiceQueue.length > 0) {
+        // Brief clean pause so consecutive dialogues never collide or blur together
+        this.queueNextTimer = window.setTimeout(() => {
+          this.queueNextTimer = null;
+          if (gen !== this.playbackGen) return;
+          this.isSpeaking = false;
+          void this.processVoiceQueue();
+        }, 260);
+      } else {
+        this.isSpeaking = false;
+        this.subtitleClearTimer = window.setTimeout(() => {
+          if (!this.isSpeaking) {
+            this.onVoiceDisplay?.(null);
+          }
+        }, 650);
+      }
     };
 
     const vol = this.getEffectiveVoiceVolume();
@@ -1182,7 +1233,6 @@ export class AudioManager {
     );
     let ttsUrl = this.ttsBlobCache.get(cachedKey) || null;
     if (!ttsUrl && this.serverTtsAvailable) {
-      // Show subtitle right away if priority >= 4 or while fetching quickly
       if (next.priority >= 4) showSubtitle();
       ttsUrl = await this.fetchGeminiTtsUrl(next.text, next.speaker, 8500);
       if (gen !== this.playbackGen || !this.isSpeaking) return;
@@ -1212,14 +1262,25 @@ export class AudioManager {
     const audio = new Audio(url);
     audio.volume = volume;
     this.activeAudioElement = audio;
+    const startedAt = performance.now();
 
-    // Generous safety timeout so even long dialogues finish completely
-    this.speechFallbackTimer = window.setTimeout(() => {
-      if (gen === this.playbackGen) {
+    const armHtmlWatchdog = (delayMs: number) => {
+      this.speechFallbackTimer = window.setTimeout(() => {
+        if (gen !== this.playbackGen) return;
+        const stillPlaying =
+          !audio.ended &&
+          !audio.paused &&
+          Number.isFinite(audio.duration) &&
+          audio.currentTime < audio.duration - 0.05;
+        if (stillPlaying && performance.now() - startedAt < 38000) {
+          armHtmlWatchdog(1500);
+          return;
+        }
         this.activeAudioElement = null;
         onDone();
-      }
-    }, 25000);
+      }, delayMs);
+    };
+    armHtmlWatchdog(25000);
 
     audio.onended = () => {
       if (gen !== this.playbackGen) return;
@@ -1278,9 +1339,20 @@ export class AudioManager {
       ? this.normalizeHindiPronunciation(item.text)
       : item.romanized;
 
-    // Generous full-sentence watchdog so long dialogues NEVER get cut off early
-    const maxWatchdogMs = Math.max(6000, Math.min(26000, spokenText.length * 185 + 4500));
-    this.speechFallbackTimer = window.setTimeout(onDone, maxWatchdogMs);
+    const startedAt = performance.now();
+    const initialWatchdogMs = Math.max(7000, Math.min(26000, spokenText.length * 195 + 4500));
+    const armSpeechWatchdog = (delayMs: number) => {
+      this.speechFallbackTimer = window.setTimeout(() => {
+        if (gen !== this.playbackGen) return;
+        // Wait while the browser is genuinely still speaking (up to 38s safety cap)
+        if (window.speechSynthesis.speaking && performance.now() - startedAt < 38000) {
+          armSpeechWatchdog(1500);
+          return;
+        }
+        onDone();
+      }, delayMs);
+    };
+    armSpeechWatchdog(initialWatchdogMs);
 
     try {
       const utterance = new SpeechSynthesisUtterance(spokenText);
@@ -1324,7 +1396,7 @@ export class AudioManager {
         this.speakDelayTimer = window.setTimeout(() => {
           if (gen !== this.playbackGen) return;
           window.speechSynthesis.speak(utterance);
-        }, 70);
+        }, 80);
       } else {
         window.speechSynthesis.speak(utterance);
       }
